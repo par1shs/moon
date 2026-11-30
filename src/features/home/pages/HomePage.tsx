@@ -32,7 +32,7 @@ export interface HomePageProps {
   onNavigateToMembership?: () => void
 }
 
-export const HomePage: React.FC<HomePageProps> = ({
+export const HomePage: React.FC<HomePageProps> = React.memo(({
   profile,
   onExploreSeries,
   onExploreMovies,
@@ -654,4 +654,6 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
     </div>
   )
-}
+})
+
+HomePage.displayName = 'HomePage'

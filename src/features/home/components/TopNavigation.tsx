@@ -7,6 +7,7 @@ import { ThemeToggle } from '../../../components/common/ThemeToggle'
 import { AvatarRenderer } from '../../profiles/components/AvatarRenderer'
 import { ProfileMenu } from './ProfileMenu'
 import { useSubscriptionTier } from '../../../hooks/useSubscriptionTier'
+import { getPlanById } from '../../../data/subscriptionPlans'
 import { ScrollProgressIndicator } from '../../cinematic/components/ScrollProgressIndicator'
 
 export type NavigationPage =
@@ -94,24 +95,25 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({
         data-scrolled={isScrolled ? 'true' : 'false'}
         className="fixed top-0 left-0 right-0 z-40 w-full pointer-events-none"
       >
-        {/* Seamless Fading Atmospheric Backdrop — smooth vertical gradient & mask so there is no discernable ending edge */}
+        {/* Seamless Fading Atmospheric Backdrop — pure multi-stop gradient (eliminates maskImage + backdropFilter double offscreen pass) */}
         <div
           data-testid="nav-fading-backdrop"
           aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-28 sm:h-36 pointer-events-none transition-all duration-300 ease-out"
+          className="absolute inset-x-0 top-0 h-28 sm:h-36 pointer-events-none"
           style={{
-            background: isScrolled
-              ? 'linear-gradient(180deg, var(--bg-nav) 0%, color-mix(in srgb, var(--bg-nav) 90%, transparent) 40%, color-mix(in srgb, var(--bg-nav) 50%, transparent) 70%, color-mix(in srgb, var(--bg-nav) 15%, transparent) 88%, transparent 100%)'
-              : 'linear-gradient(180deg, color-mix(in srgb, var(--bg-nav) 92%, transparent) 0%, color-mix(in srgb, var(--bg-nav) 70%, transparent) 35%, color-mix(in srgb, var(--bg-nav) 30%, transparent) 70%, transparent 100%)',
-            backdropFilter: isScrolled ? 'blur(16px)' : 'blur(8px)',
-            WebkitBackdropFilter: isScrolled ? 'blur(16px)' : 'blur(8px)',
-            maskImage:
-              'linear-gradient(to bottom, black 0%, black 40%, rgba(0, 0, 0, 0.7) 65%, rgba(0, 0, 0, 0.25) 85%, transparent 100%)',
-            WebkitMaskImage:
-              'linear-gradient(to bottom, black 0%, black 40%, rgba(0, 0, 0, 0.7) 65%, rgba(0, 0, 0, 0.25) 85%, transparent 100%)',
-            transform: 'translateZ(0)',
+            background:
+              'linear-gradient(180deg, color-mix(in srgb, var(--bg-nav) 92%, transparent) 0%, color-mix(in srgb, var(--bg-nav) 68%, transparent) 38%, color-mix(in srgb, var(--bg-nav) 26%, transparent) 72%, transparent 100%)',
           }}
-        />
+        >
+          <div
+            className="absolute inset-0 pointer-events-none transition-opacity duration-300 ease-out"
+            style={{
+              opacity: isScrolled ? 1 : 0,
+              background:
+                'linear-gradient(180deg, var(--bg-nav) 0%, color-mix(in srgb, var(--bg-nav) 94%, transparent) 32%, color-mix(in srgb, var(--bg-nav) 64%, transparent) 64%, color-mix(in srgb, var(--bg-nav) 20%, transparent) 86%, transparent 100%)',
+            }}
+          />
+        </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between pointer-events-auto">
           {/* Left Side: Brand Logo & Desktop Navigation Links */}
@@ -214,13 +216,13 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({
                   title="View Membership Plans"
                   className={`hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-mono font-bold tracking-wider uppercase transition-all hover:scale-105 active:scale-95 cursor-pointer ${
                     subscriptionTier === 'free'
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30'
+                      ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 hover:bg-amber-500/30'
                       : subscriptionTier === 'standard'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30'
-                      : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30'
+                      ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/40 hover:bg-sky-500/30'
+                      : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30'
                   }`}
                 >
-                  {subscriptionTier.toUpperCase()}
+                  {getPlanById(subscriptionTier).name.toUpperCase()}
                 </span>
 
                 <ChevronDown

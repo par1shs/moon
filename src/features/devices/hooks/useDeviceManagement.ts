@@ -196,7 +196,7 @@ export function useDeviceManagement(
         if (activeScreens >= maxScreens) {
           return {
             success: false,
-            error: `Your ${SUBSCRIPTION_PLANS[subscriptionTier].name} plan allows up to ${maxScreens} simultaneous screen${maxScreens > 1 ? 's' : ''}. Upgrade to Standard (2 screens) or Premium (4 screens) to stream on additional devices concurrently.`,
+            error: `Your ${SUBSCRIPTION_PLANS[subscriptionTier].name} plan allows up to ${maxScreens} simultaneous screen${maxScreens > 1 ? 's' : ''}. Upgrade to Aquila (2 screens) or Orion (4 screens) to stream on additional devices concurrently.`,
           }
         }
       }

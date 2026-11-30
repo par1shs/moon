@@ -63,22 +63,86 @@ export const CinemaProjectorCursor: React.FC = () => {
     let isVisible = false
     let reelRotation = 0
     let lastTarget: EventTarget | null = null
+    let pendingTarget: EventTarget | null = null
     let rafId: number | null = null
 
+    const evaluateTargetUnderPointer = (rawTarget: EventTarget | null) => {
+      if (!rawTarget || rawTarget === lastTarget) return
+      lastTarget = rawTarget
+      const target = rawTarget as HTMLElement | null
+      if (!target || typeof target.closest !== 'function') return
+
+      const tag = target.tagName
+      let isNowTextInput = false
+      if (tag === 'TEXTAREA') {
+        isNowTextInput = true
+      } else if (tag === 'INPUT') {
+        const inputType = (target as HTMLInputElement).type
+        isNowTextInput =
+          inputType !== 'button' &&
+          inputType !== 'submit' &&
+          inputType !== 'checkbox' &&
+          inputType !== 'radio'
+      } else if (target.isContentEditable) {
+        isNowTextInput = true
+      } else {
+        isNowTextInput = Boolean(
+          target.closest(
+            'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]'
+          )
+        )
+      }
+
+      if (isNowTextInput !== isHoveringTextInput) {
+        isHoveringTextInput = isNowTextInput
+        if (cursorRef.current) {
+          cursorRef.current.style.opacity = isNowTextInput ? '0' : '1'
+        }
+      }
+
+      if (!isNowTextInput) {
+        const isFastClickable = tag === 'BUTTON' || tag === 'A'
+        const isNowClickable =
+          isFastClickable ||
+          Boolean(
+            target.closest(
+              'button, a, [role="button"], [tabindex="0"], .cursor-pointer, input[type="button"], input[type="submit"], [data-clickable="true"]'
+            )
+          )
+
+        if (isNowClickable !== isHoveringClickable) {
+          isHoveringClickable = isNowClickable
+          if (cursorRef.current) {
+            cursorRef.current.classList.toggle('cursor-hover-clickable', isNowClickable)
+          }
+          if (beamRef.current) {
+            beamRef.current.style.opacity = isNowClickable ? '0.78' : '0.28'
+          }
+        }
+      }
+    }
+
     const updateTransform = () => {
-      const ease = reducedMotion ? 1.0 : 0.22
+      const ease = reducedMotion ? 1.0 : 0.24
       const dx = targetX - currentX
       const dy = targetY - currentY
 
       currentX += dx * ease
       currentY += dy * ease
 
+      // Evaluate hover target once per display frame instead of synchronously on every pointermove event
+      if (pendingTarget !== lastTarget) {
+        evaluateTargetUnderPointer(pendingTarget)
+      }
+
       // Subtle film reel rotation as pointer glides across canvas
       if (!reducedMotion) {
         const speed = Math.hypot(dx, dy)
-        reelRotation = (reelRotation + speed * 0.4) % 360
-        if (reelsRef.current) {
-          reelsRef.current.style.transform = `rotate(${reelRotation.toFixed(1)}deg)`
+        if (speed > 0.15) {
+          reelRotation = (reelRotation + speed * 0.4) % 360
+          if (reelsRef.current) {
+            reelsRef.current.style.transform = `rotate(${Math.round(reelRotation)}deg)`
+          }
         }
       }
 
@@ -87,7 +151,7 @@ export const CinemaProjectorCursor: React.FC = () => {
         cursorRef.current.style.transform = `translate3d(${(currentX - 5).toFixed(1)}px, ${(currentY - 5).toFixed(1)}px, 0)`
       }
 
-      if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
+      if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25) {
         rafId = requestAnimationFrame(updateTransform)
       } else {
         isMoving = false
@@ -97,48 +161,12 @@ export const CinemaProjectorCursor: React.FC = () => {
     const handlePointerMove = (e: PointerEvent) => {
       targetX = e.clientX
       targetY = e.clientY
+      pendingTarget = e.target
 
       if (!isVisible) {
         isVisible = true
         if (cursorRef.current && !isHoveringTextInput) {
           cursorRef.current.style.opacity = '1'
-        }
-      }
-
-      // Check element under pointer ONLY when the event target changes
-      // Bypasses repeated DOM traversal across consecutive mousemove events
-      if (e.target !== lastTarget) {
-        lastTarget = e.target
-        const target = e.target as HTMLElement | null
-        if (target) {
-          const textInputElem = target.closest(
-            'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]'
-          )
-          const isNowTextInput = Boolean(textInputElem)
-
-          if (isNowTextInput !== isHoveringTextInput) {
-            isHoveringTextInput = isNowTextInput
-            if (cursorRef.current) {
-              cursorRef.current.style.opacity = isNowTextInput ? '0' : '1'
-            }
-          }
-
-          if (!isNowTextInput) {
-            const clickableElem = target.closest(
-              'button, a, [role="button"], [tabindex="0"], .cursor-pointer, input[type="button"], input[type="submit"], [data-clickable="true"]'
-            )
-            const isNowClickable = Boolean(clickableElem)
-
-            if (isNowClickable !== isHoveringClickable) {
-              isHoveringClickable = isNowClickable
-              if (cursorRef.current) {
-                cursorRef.current.classList.toggle('cursor-hover-clickable', isNowClickable)
-              }
-              if (beamRef.current) {
-                beamRef.current.style.opacity = isNowClickable ? '0.70' : '0.28'
-              }
-            }
-          }
         }
       }
 

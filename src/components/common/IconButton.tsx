@@ -1,11 +1,9 @@
 import React, { forwardRef } from 'react'
-import { motion } from 'motion/react'
-import type { HTMLMotionProps } from 'motion/react'
 import type { ComponentSize, IconButtonVariant } from '../../types'
 import { useReducedMotionPreference } from '../../hooks/useReducedMotionPreference'
 
 export interface IconButtonProps
-  extends Omit<HTMLMotionProps<'button'>, 'children'> {
+  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon: React.ReactNode
   'aria-label': string
   variant?: IconButtonVariant
@@ -27,7 +25,7 @@ const variantClasses: Record<IconButtonVariant, string> = {
   ghost:
     'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5 active:bg-white/10',
   elevated:
-    'bg-[var(--bg-card)]/90 backdrop-blur-md text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] shadow-lg',
+    'bg-[var(--bg-card)]/95 text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] shadow-lg',
   outline:
     'bg-transparent text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]',
 }
@@ -42,28 +40,30 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       shape = 'circle',
       className = '',
       disabled = false,
-      ...motionProps
+      type = 'button',
+      ...buttonProps
     },
     ref
   ) => {
     const reducedMotion = useReducedMotionPreference()
     const radiusClass = shape === 'circle' ? 'rounded-full' : 'rounded-lg'
+    const motionClass =
+      disabled || reducedMotion ? '' : 'hover:scale-105 active:scale-95'
 
     return (
-      <motion.button
+      <button
         ref={ref}
+        type={type}
         aria-label={ariaLabel}
         title={ariaLabel}
-        whileHover={disabled || reducedMotion ? undefined : { scale: 1.05 }}
-        whileTap={disabled || reducedMotion ? undefined : { scale: 0.95 }}
         disabled={disabled}
-        className={`inline-flex items-center justify-center shrink-0 cursor-pointer select-none transition-colors duration-200 disabled:opacity-40 disabled:cursor-not-allowed ${
+        className={`inline-flex items-center justify-center shrink-0 cursor-pointer select-none transition-[transform,color,background-color,border-color] duration-150 ease-out disabled:opacity-40 disabled:cursor-not-allowed ${motionClass} ${
           sizeClasses[size]
         } ${variantClasses[variant]} ${radiusClass} ${className}`}
-        {...motionProps}
+        {...buttonProps}
       >
         {icon}
-      </motion.button>
+      </button>
     )
   }
 )

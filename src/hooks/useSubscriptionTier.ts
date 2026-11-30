@@ -6,6 +6,8 @@ import type {
   BillingFrequency,
 } from '../types'
 import { getPlanById } from '../data/subscriptionPlans'
+import { isPlanUpgrade, emitConstellationUpgrade } from '../data/constellations'
+import { audioManager } from '../features/audio/audioManager'
 
 const SUB_KEY_PREFIX = 'junction_subscription_v1_'
 const LEGACY_TIER_PREFIX = 'junction_sub_tier_'
@@ -160,6 +162,7 @@ export function useSubscriptionTier(profileId?: string) {
   // Plan modification action
   const setPlan = useCallback(
     (planId: SubscriptionPlanId, billingFrequency?: BillingFrequency) => {
+      const previousPlanId = subscription.planId
       const plan = getPlanById(planId)
       const freq = billingFrequency || subscription.billingFrequency || 'monthly'
       const updated: SubscriptionInfo = {
@@ -172,8 +175,18 @@ export function useSubscriptionTier(profileId?: string) {
         renewalDateISO: computeRenewalDate(freq),
       }
       persistSubscription(updated)
+
+      if (isPlanUpgrade(previousPlanId, planId)) {
+        emitConstellationUpgrade({
+          profileId: effectiveProfileId,
+          fromPlanId: previousPlanId,
+          toPlanId: planId,
+          billingFrequency: freq,
+        })
+        void audioManager.playConstellationUpgradeSound(planId)
+      }
     },
-    [subscription, persistSubscription]
+    [subscription, persistSubscription, effectiveProfileId]
   )
 
   // Legacy setTier for backward compatibility

@@ -1,5 +1,5 @@
-import React, { useState, Suspense, lazy } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import React, { useState, useCallback, Suspense, lazy } from 'react'
+import { motion } from 'motion/react'
 import { BarChart3 } from 'lucide-react'
 import type { Profile, AvatarConfig } from '../../profiles/types'
 import type { ContentMetadata } from '../../../types'
@@ -9,6 +9,7 @@ import { HomePage } from '../pages/HomePage'
 import { SoundControl } from '../../audio/SoundControl'
 import { AmbientAtmosphere } from '../../cinematic/components/AmbientAtmosphere'
 import { useReducedMotionPreference } from '../../../hooks/useReducedMotionPreference'
+import { ConstellationUpgradeOverlay } from '../../subscription/components/ConstellationUpgradeOverlay'
 
 import { EditProfileModal } from '../../profiles/components/ManageProfiles'
 
@@ -53,10 +54,20 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
   const [liveTunedChannelId, setLiveTunedChannelId] = useState<string | undefined>(undefined)
   const reducedMotion = useReducedMotionPreference()
 
-  const handleNavigate = (page: NavigationPage) => {
+  const handleNavigate = useCallback((page: NavigationPage) => {
     setActivePage(page)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })
+  }, [reducedMotion])
+
+  const handleSelectContent = useCallback((c: ContentMetadata) => {
+    setSelectedDetailContent(c)
+  }, [])
+
+  const handleExploreSeries = useCallback(() => handleNavigate('series'), [handleNavigate])
+  const handleExploreMovies = useCallback(() => handleNavigate('movies'), [handleNavigate])
+  const handleExploreDiscover = useCallback(() => handleNavigate('discover'), [handleNavigate])
+  const handleNavigateMembership = useCallback(() => handleNavigate('membership'), [handleNavigate])
+  const handleNavigateHome = useCallback(() => handleNavigate('home'), [handleNavigate])
 
   // Active page renderer
   const renderCurrentPage = () => {
@@ -65,33 +76,33 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
         return (
           <HomePage
             profile={profile}
-            onExploreSeries={() => handleNavigate('series')}
-            onExploreMovies={() => handleNavigate('movies')}
-            onSelectContent={(c) => setSelectedDetailContent(c)}
-            onNavigateToMembership={() => handleNavigate('membership')}
+            onExploreSeries={handleExploreSeries}
+            onExploreMovies={handleExploreMovies}
+            onSelectContent={handleSelectContent}
+            onNavigateToMembership={handleNavigateMembership}
           />
         )
       case 'series':
         return (
           <SeriesPage
             profile={profile}
-            onSelectContent={(c) => setSelectedDetailContent(c)}
-            onExploreDiscover={() => handleNavigate('discover')}
+            onSelectContent={handleSelectContent}
+            onExploreDiscover={handleExploreDiscover}
           />
         )
       case 'movies':
         return (
           <MoviesPage
             profile={profile}
-            onSelectContent={(c) => setSelectedDetailContent(c)}
-            onExploreDiscover={() => handleNavigate('discover')}
+            onSelectContent={handleSelectContent}
+            onExploreDiscover={handleExploreDiscover}
           />
         )
       case 'discover':
         return (
           <DiscoverPage
             profile={profile}
-            onSelectContent={(c) => setSelectedDetailContent(c)}
+            onSelectContent={handleSelectContent}
           />
         )
       case 'livetv':
@@ -99,56 +110,56 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
           <LiveTVPage
             profile={profile}
             initialChannelId={liveTunedChannelId}
-            onSelectContent={(c) => setSelectedDetailContent(c)}
-            onNavigateToMembership={() => handleNavigate('membership')}
+            onSelectContent={handleSelectContent}
+            onNavigateToMembership={handleNavigateMembership}
           />
         )
       case 'mylist':
         return (
           <MyListPage
             profile={profile}
-            onExploreHome={() => handleNavigate('home')}
-            onExploreDiscover={() => handleNavigate('discover')}
-            onSelectContent={(c) => setSelectedDetailContent(c)}
+            onExploreHome={handleNavigateHome}
+            onExploreDiscover={handleExploreDiscover}
+            onSelectContent={handleSelectContent}
           />
         )
       case 'search':
         return (
           <SearchPage
             profile={profile}
-            onSelectContent={(c) => setSelectedDetailContent(c)}
+            onSelectContent={handleSelectContent}
           />
         )
       case 'membership':
         return (
           <MembershipPage
             profile={profile}
-            onNavigateHome={() => handleNavigate('home')}
+            onNavigateHome={handleNavigateHome}
           />
         )
       case 'ad-insights':
         return (
           <AdInsightsPage
             profile={profile}
-            onNavigateHome={() => handleNavigate('home')}
+            onNavigateHome={handleNavigateHome}
           />
         )
       case 'devices':
         return (
           <DeviceExperiencePage
             profile={profile}
-            onNavigateToMembership={() => handleNavigate('membership')}
-            onSelectContent={(c) => setSelectedDetailContent(c)}
-            onPlayContent={(c) => setSelectedDetailContent(c)}
+            onNavigateToMembership={handleNavigateMembership}
+            onSelectContent={handleSelectContent}
+            onPlayContent={handleSelectContent}
           />
         )
       default:
         return (
           <HomePage
             profile={profile}
-            onExploreSeries={() => handleNavigate('series')}
-            onExploreMovies={() => handleNavigate('movies')}
-            onSelectContent={(c) => setSelectedDetailContent(c)}
+            onExploreSeries={handleExploreSeries}
+            onExploreMovies={handleExploreMovies}
+            onSelectContent={handleSelectContent}
           />
         )
     }
@@ -173,30 +184,27 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
         onOpenDevShell={onOpenDevShell}
       />
 
-      {/* ─── Main Content Container with Transitions ─── */}
+      {/* ─── Main Content Container with Crisp Non-Blocking Transitions ─── */}
       <main className="relative z-10 flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 md:pb-12 pb-24">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activePage}
-            initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: reducedMotion ? 0 : -8 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
+        <motion.div
+          key={activePage}
+          initial={reducedMotion ? false : { opacity: 0.72, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.14, ease: 'easeOut' }}
+        >
+          <Suspense
+            fallback={
+              <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3">
+                <div className="w-8 h-8 rounded-full border-2 border-[var(--accent-primary)]/30 border-t-[var(--accent-primary)] animate-spin" />
+                <span className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">
+                  Loading Section...
+                </span>
+              </div>
+            }
           >
-            <Suspense
-              fallback={
-                <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3">
-                  <div className="w-8 h-8 rounded-full border-2 border-[var(--accent-primary)]/30 border-t-[var(--accent-primary)] animate-spin" />
-                  <span className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">
-                    Loading Section...
-                  </span>
-                </div>
-              }
-            >
-              {renderCurrentPage()}
-            </Suspense>
-          </motion.div>
-        </AnimatePresence>
+            {renderCurrentPage()}
+          </Suspense>
+        </motion.div>
       </main>
 
       {/* ─── Mobile Bottom Navigation (Visible on md:hidden) ─── */}
@@ -280,6 +288,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
           }
         }}
       />
+
+      {/* ─── Constellation Plan Upgrade Celebration Overlay ─── */}
+      <ConstellationUpgradeOverlay />
     </div>
   )
 }

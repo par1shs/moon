@@ -383,25 +383,43 @@ export const CinematicStarfield: React.FC<CinematicStarfieldProps> = memo(
 
     // ─── Downward Scroll Parallax (18–25% of scroll displacement) ───
     useEffect(() => {
-      if (reducedMotion || !enableParallax || density !== 'dense' || !visible) return
+      if (reducedMotion || !enableParallax || density !== 'dense' || !visible) {
+        if (l1Ref.current) l1Ref.current.style.transform = 'translate3d(0, 0px, 0)'
+        if (l2Ref.current) l2Ref.current.style.transform = 'translate3d(0, 0px, 0)'
+        if (l3Ref.current) l3Ref.current.style.transform = 'translate3d(0, 0px, 0)'
+        return
+      }
+
+      let prevO1 = ''
+      let prevO2 = ''
+      let prevO3 = ''
 
       const updateParallax = (scrollTop: number) => {
         const s = Math.max(0, scrollTop)
         // Distant stars: slowest (~17%)
-        const offset1 = Math.min(180, s * 0.17)
+        const offset1 = Math.min(180, s * 0.17).toFixed(1)
         // Mid-distance stars: moderate (~21%)
-        const offset2 = Math.min(220, s * 0.21)
+        const offset2 = Math.min(220, s * 0.21).toFixed(1)
         // Foreground stars: fastest (~25%)
-        const offset3 = Math.min(260, s * 0.25)
+        const offset3 = Math.min(260, s * 0.25).toFixed(1)
 
-        if (l1Ref.current) {
-          l1Ref.current.style.transform = `translate3d(0, ${offset1.toFixed(1)}px, 0)`
+        if (offset1 !== prevO1) {
+          prevO1 = offset1
+          if (l1Ref.current) {
+            l1Ref.current.style.transform = `translate3d(0, ${offset1}px, 0)`
+          }
         }
-        if (l2Ref.current) {
-          l2Ref.current.style.transform = `translate3d(0, ${offset2.toFixed(1)}px, 0)`
+        if (offset2 !== prevO2) {
+          prevO2 = offset2
+          if (l2Ref.current) {
+            l2Ref.current.style.transform = `translate3d(0, ${offset2}px, 0)`
+          }
         }
-        if (l3Ref.current) {
-          l3Ref.current.style.transform = `translate3d(0, ${offset3.toFixed(1)}px, 0)`
+        if (offset3 !== prevO3) {
+          prevO3 = offset3
+          if (l3Ref.current) {
+            l3Ref.current.style.transform = `translate3d(0, ${offset3}px, 0)`
+          }
         }
       }
 
@@ -420,7 +438,9 @@ export const CinematicStarfield: React.FC<CinematicStarfieldProps> = memo(
     return (
       <div
         data-testid={testId}
-        className={`absolute inset-0 pointer-events-none overflow-hidden select-none ${className}`}
+        className={`absolute inset-0 pointer-events-none overflow-hidden select-none ${
+          visible ? '' : 'starfield-paused'
+        } ${className}`}
         style={{
           opacity: visible ? opacity : 0,
           visibility: visible ? 'visible' : 'hidden',
@@ -434,7 +454,9 @@ export const CinematicStarfield: React.FC<CinematicStarfieldProps> = memo(
             <div
               ref={l1Ref}
               data-testid="starfield-layer-distant"
-              className="absolute -top-[240px] -bottom-[60px] left-0 right-0 pointer-events-none will-change-transform z-[2]"
+              className={`absolute -top-[240px] -bottom-[60px] left-0 right-0 pointer-events-none z-[2] ${
+                visible && enableParallax && !reducedMotion ? 'will-change-transform' : ''
+              }`}
               style={{ transform: 'translate3d(0, 0px, 0)' }}
             >
               <StarSvgLayer
@@ -449,7 +471,9 @@ export const CinematicStarfield: React.FC<CinematicStarfieldProps> = memo(
             <div
               ref={l2Ref}
               data-testid="starfield-layer-mid"
-              className="absolute -top-[240px] -bottom-[60px] left-0 right-0 pointer-events-none will-change-transform z-[3]"
+              className={`absolute -top-[240px] -bottom-[60px] left-0 right-0 pointer-events-none z-[3] ${
+                visible && enableParallax && !reducedMotion ? 'will-change-transform' : ''
+              }`}
               style={{ transform: 'translate3d(0, 0px, 0)' }}
             >
               <StarSvgLayer
@@ -464,7 +488,9 @@ export const CinematicStarfield: React.FC<CinematicStarfieldProps> = memo(
             <div
               ref={l3Ref}
               data-testid="starfield-layer-foreground"
-              className="absolute -top-[240px] -bottom-[60px] left-0 right-0 pointer-events-none will-change-transform z-[4]"
+              className={`absolute -top-[240px] -bottom-[60px] left-0 right-0 pointer-events-none z-[4] ${
+                visible && enableParallax && !reducedMotion ? 'will-change-transform' : ''
+              }`}
               style={{ transform: 'translate3d(0, 0px, 0)' }}
             >
               <StarSvgLayer

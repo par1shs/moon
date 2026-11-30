@@ -33,7 +33,16 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   // Hero Card Cinematic Scroll Experience:
   // Driven by unified scrollCoordinator for 60/120fps smooth performance
   useEffect(() => {
-    if (reducedMotion) return
+    if (reducedMotion) {
+      if (cardRef.current) {
+        cardRef.current.style.transform = 'translate3d(0, 0px, 0) scale(1)'
+        cardRef.current.style.opacity = '1'
+        cardRef.current.style.pointerEvents = 'auto'
+      }
+      return
+    }
+
+    let lastWasSettledHidden = false
 
     return scrollCoordinator.subscribe((scrollY) => {
       if (!cardRef.current) return
@@ -41,6 +50,17 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
       // Over 0 to 360px of scroll:
       const maxScroll = 360
       const progress = Math.min(1, Math.max(0, scrollY / maxScroll))
+
+      if (progress >= 1) {
+        if (lastWasSettledHidden) return
+        lastWasSettledHidden = true
+        cardRef.current.style.transform = `translate3d(0, ${(maxScroll * 0.62).toFixed(1)}px, 0) scale(0.780)`
+        cardRef.current.style.opacity = '0'
+        cardRef.current.style.pointerEvents = 'none'
+        return
+      }
+
+      lastWasSettledHidden = false
 
       // Resists upward scroll so the hero card does NOT fly away rapidly
       const yOffset = (Math.min(scrollY, maxScroll) * 0.62).toFixed(1)
@@ -61,7 +81,9 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
     <section
       ref={cardRef}
       aria-label={`Featured: ${content.title}`}
-      className={`relative w-full rounded-2xl sm:rounded-3xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-card)] min-h-[380px] sm:min-h-[440px] lg:min-h-[500px] flex flex-col justify-end p-5 sm:p-10 lg:p-14 select-none shadow-[var(--shadow-elevated)] will-change-transform ${className}`}
+      className={`relative w-full rounded-2xl sm:rounded-3xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-card)] min-h-[380px] sm:min-h-[440px] lg:min-h-[500px] flex flex-col justify-end p-5 sm:p-10 lg:p-14 select-none shadow-[var(--shadow-elevated)] ${
+        reducedMotion ? '' : 'will-change-transform'
+      } ${className}`}
       style={{
         transformOrigin: '50% 25%',
         transform: 'translate3d(0, 0px, 0) scale(1)',
@@ -77,7 +99,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           <img
             src={bannerImage}
             alt={content.title}
-            className="w-full h-full object-cover object-center filter brightness-[0.95] contrast-[1.12]"
+            className="w-full h-full object-cover object-center"
             loading="eager"
           />
         </div>
@@ -85,34 +107,33 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
       {/* Balanced Radial Gradient: Theme-aware protection without blacking out the image */}
       <div
-        className="absolute inset-0 z-10 pointer-events-none transition-opacity duration-300"
+        className="absolute inset-0 z-10 pointer-events-none"
         style={{
           background: 'var(--hero-overlay-radial)',
         }}
       />
 
-      {/* Dynamic Accent Ambient Glow blob */}
+      {/* Dynamic Accent Ambient Glow blob (Feathered radial stops, zero GPU blur filter) */}
       <div
-        className="absolute top-0 right-0 w-[350px] sm:w-[550px] h-[350px] sm:h-[550px] rounded-full pointer-events-none blur-3xl opacity-35 transition-all duration-700 z-10"
+        className="absolute top-0 right-0 w-[350px] sm:w-[550px] h-[350px] sm:h-[550px] rounded-full pointer-events-none opacity-35 z-10"
         style={{
-          background: 'radial-gradient(circle, var(--accent-glow) 0%, rgba(0,0,0,0) 70%)',
+          background: 'radial-gradient(circle, var(--accent-glow) 0%, rgba(0,0,0,0) 64%)',
         }}
       />
 
       {/* Cinematic Vignette Gradients: Theme-aware soft text legibility protection */}
       <div
-        className="absolute inset-0 z-10 pointer-events-none transition-all duration-300"
+        className="absolute inset-0 z-10 pointer-events-none"
         style={{
           background: 'var(--hero-vignette-bottom)',
         }}
       />
       <div
-        className="absolute inset-0 z-10 pointer-events-none transition-all duration-300"
+        className="absolute inset-0 z-10 pointer-events-none"
         style={{
           background: 'var(--hero-vignette-left)',
         }}
       />
-      <div className="absolute inset-0 bg-[radial-gradient(currentColor_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none z-10" />
 
       {/* Top Right Badges */}
       <div className="absolute top-4 sm:top-6 right-4 sm:right-6 z-20 flex items-center gap-2">
@@ -127,7 +148,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           </Badge>
         )}
         {content.rating && (
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-[var(--bg-card)]/80 border border-[var(--border-subtle)] text-[var(--text-secondary)] backdrop-blur-md">
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-[var(--bg-card)]/90 border border-[var(--border-subtle)] text-[var(--text-secondary)]">
             {content.rating}
           </span>
         )}
@@ -200,7 +221,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             aria-label={isSaved ? 'Remove from My List' : 'Add to My List'}
             onClick={() => onAddToList?.(content)}
             variant={isSaved ? 'outline' : 'ghost'}
-            className="rounded-full w-11 h-11 border border-[var(--border-subtle)] bg-[var(--bg-card)]/80 hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] backdrop-blur-md shadow-sm"
+            className="rounded-full w-11 h-11 border border-[var(--border-subtle)] bg-[var(--bg-card)]/90 hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm"
           />
         </div>
       </motion.div>

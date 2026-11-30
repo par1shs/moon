@@ -16,12 +16,16 @@ import type { Profile } from '../../profiles/types'
 import type { SubscriptionPlanId, BillingFrequency } from '../../../types'
 import {
   SUBSCRIPTION_PLAN_LIST,
+  SUBSCRIPTION_PLANS,
   PLAN_COMPARISON_MATRIX,
   SUBSCRIPTION_FAQS,
   calculateAnnualSavings,
 } from '../../../data/subscriptionPlans'
+import { emitConstellationUpgrade } from '../../../data/constellations'
+import { ConstellationGlyph } from '../components/ConstellationGlyph'
 import { useSubscriptionTier } from '../../../hooks/useSubscriptionTier'
 import { PlanUpgradeModal } from '../../../components/subscription/PlanUpgradeModal'
+import { audioManager } from '../../audio/audioManager'
 import { useReducedMotionPreference } from '../../../hooks/useReducedMotionPreference'
 
 export interface MembershipPageProps {
@@ -184,55 +188,91 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
               initial={{ opacity: 0, y: reducedMotion ? 0 : 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
-              className={`relative flex flex-col justify-between rounded-3xl p-6 sm:p-8 backdrop-blur-md transition-all duration-200 border ${
+              className={`relative flex flex-col justify-between rounded-3xl p-6 sm:p-8 backdrop-blur-sm transition-[border-color,background-color] duration-200 border ${
                 isCurrentPlan
                   ? 'bg-[var(--bg-elevated)]/90 border-[var(--accent-primary)] ring-2 ring-[var(--accent-primary)]/40 shadow-[0_12px_40px_rgba(0,0,0,0.5)]'
-                  : 'bg-[var(--bg-card)]/75 border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/40 hover:bg-[var(--bg-elevated)]/50 shadow-md'
+                  : 'bg-[var(--bg-card)]/80 border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/40 hover:bg-[var(--bg-elevated)]/60 shadow-md'
               }`}
             >
-              {/* Highlight Aura */}
+              {/* Highlight Aura (Feathered radial stops, zero GPU blur shader) */}
               <div
-                className="absolute top-0 right-0 w-44 h-44 rounded-full blur-2xl opacity-15 pointer-events-none"
-                style={{ backgroundColor: plan.highlightColor }}
+                className="absolute top-0 right-0 w-48 h-48 rounded-full opacity-20 pointer-events-none"
+                style={{
+                  background: `radial-gradient(circle, ${plan.highlightColor} 0%, transparent 70%)`,
+                }}
               />
 
-              {/* Top Row: Plan Name & Badge */}
+              {/* Top Row: Constellation Emblem, Plan Name & Badge */}
               <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-display font-black text-2xl text-[var(--text-primary)]">
-                      {plan.name}
-                    </h3>
-                    <p className="text-xs text-[var(--text-muted)] font-mono mt-0.5">
-                      {plan.tagline}
-                    </p>
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <button
+                        type="button"
+                        data-testid={`preview-constellation-${plan.id}`}
+                        onClick={() => {
+                          emitConstellationUpgrade({
+                            profileId: profile.id,
+                            fromPlanId: tier,
+                            toPlanId: plan.id,
+                            billingFrequency: selectedBillingFrequency,
+                            isPreview: true,
+                          })
+                          void audioManager.playConstellationUpgradeSound(plan.id)
+                        }}
+                        title={`Preview ${plan.name} constellation formation`}
+                        aria-label={`Preview ${plan.name} constellation formation`}
+                        className="p-1.5 rounded-2xl border bg-[#0B1020] shadow-inner hover:scale-105 transition-transform cursor-pointer shrink-0"
+                        style={{ borderColor: `${plan.highlightColor}55` }}
+                      >
+                        <ConstellationGlyph planId={plan.id} size={40} />
+                      </button>
+
+                      <div className="min-w-0">
+                        <h3 className="font-display font-black text-2xl text-[var(--text-primary)] leading-none">
+                          {plan.name}
+                        </h3>
+                        {plan.constellationArchetype && (
+                          <span
+                            className="text-[10px] font-mono font-bold uppercase tracking-wider block mt-1.5 leading-snug"
+                            style={{ color: plan.highlightColor }}
+                          >
+                            {plan.constellationArchetype}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {isCurrentPlan ? (
+                      <span
+                        data-testid="current-plan-badge"
+                        className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-[var(--accent-primary)] text-[var(--accent-contrast)] shadow-md shrink-0"
+                      >
+                        Active Plan
+                      </span>
+                    ) : plan.id === 'standard' ? (
+                      <span
+                        className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-sky-500/15 border border-sky-500/40 text-sky-700 dark:text-sky-300 shadow-xs shrink-0"
+                      >
+                        RECOMMENDED
+                      </span>
+                    ) : plan.badgeText ? (
+                      <span
+                        className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border shrink-0"
+                        style={{
+                          backgroundColor: `${plan.highlightColor}15`,
+                          borderColor: `${plan.highlightColor}40`,
+                          color: plan.highlightColor,
+                        }}
+                      >
+                        {plan.badgeText}
+                      </span>
+                    ) : null}
                   </div>
 
-                  {isCurrentPlan ? (
-                    <span
-                      data-testid="current-plan-badge"
-                      className="px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-[var(--accent-primary)] text-[var(--accent-contrast)] shadow-md"
-                    >
-                      Active Plan
-                    </span>
-                  ) : plan.id === 'standard' ? (
-                    <span
-                      className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-sky-500/15 border border-sky-500/40 text-sky-300 shadow-xs"
-                    >
-                      RECOMMENDED
-                    </span>
-                  ) : plan.badgeText ? (
-                    <span
-                      className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border"
-                      style={{
-                        backgroundColor: `${plan.highlightColor}15`,
-                        borderColor: `${plan.highlightColor}40`,
-                        color: plan.highlightColor,
-                      }}
-                    >
-                      {plan.badgeText}
-                    </span>
-                  ) : null}
+                  <p className="text-xs text-[var(--text-secondary)] font-mono leading-relaxed">
+                    {plan.tagline}
+                  </p>
                 </div>
 
                 {/* Price block */}
@@ -304,9 +344,9 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
                       : tier === 'free'
                       ? `Upgrade to ${plan.name}`
                       : plan.id === 'premium'
-                      ? 'Upgrade to Premium'
+                      ? `Upgrade to ${plan.name}`
                       : plan.id === 'free'
-                      ? 'Downgrade to Free'
+                      ? `Downgrade to ${SUBSCRIPTION_PLANS.free.name}`
                       : `Switch to ${plan.name}`}
                   </Button>
                 )}
@@ -319,7 +359,7 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
       {/* ─── 4. Active Subscription Status & Cancellation Panel ─── */}
       <div
         data-testid="active-subscription-panel"
-        className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-card)]/80 border border-[var(--border-subtle)] backdrop-blur-md space-y-6 shadow-sm"
+        className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-card)]/82 border border-[var(--border-subtle)] backdrop-blur-[4px] space-y-6 shadow-sm"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
           <div className="flex items-center gap-3">
@@ -378,9 +418,9 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
                 data-testid="debug-reset-free-btn"
                 onClick={resetToFree}
                 className="text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-dashed border-[var(--border-subtle)]"
-                title="Prototype simulation: immediately revert to Free tier"
+                title="Prototype simulation: immediately revert to Lyra (Free) tier"
               >
-                Reset to Free (Debug)
+                Reset to Lyra (Free)
               </Button>
             </div>
           )}
@@ -425,7 +465,7 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
           <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs font-mono flex items-center gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
             <span>
-              Your cancellation is registered. You retain all {currentPlan.name} benefits until {formatDate(subscription.renewalDateISO)}, after which your profile returns to Free.
+              Your cancellation is registered. You retain all {currentPlan.name} benefits until {formatDate(subscription.renewalDateISO)}, after which your profile returns to {SUBSCRIPTION_PLANS.free.name} (Free).
             </span>
           </div>
         )}
@@ -442,19 +482,19 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/75 backdrop-blur-md overflow-x-auto shadow-md">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/82 backdrop-blur-[4px] overflow-x-auto shadow-md">
           <table className="w-full text-left text-xs font-mono border-collapse min-w-[640px]">
             <thead>
               <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 text-[var(--text-primary)]">
                 <th className="p-4 sm:p-5 font-bold uppercase tracking-wider w-1/3">Features &amp; Entitlements</th>
                 <th className="p-4 sm:p-5 font-bold uppercase tracking-wider text-center text-slate-400">
-                  Free
+                  {SUBSCRIPTION_PLANS.free.name} <span className="block text-[9px] opacity-75">(Free)</span>
                 </th>
                 <th className="p-4 sm:p-5 font-bold uppercase tracking-wider text-center text-sky-400">
-                  Standard
+                  {SUBSCRIPTION_PLANS.standard.name}
                 </th>
                 <th className="p-4 sm:p-5 font-bold uppercase tracking-wider text-center text-amber-400">
-                  Premium
+                  {SUBSCRIPTION_PLANS.premium.name}
                 </th>
               </tr>
             </thead>

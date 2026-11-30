@@ -12,12 +12,15 @@ import {
   BarChart3,
   Tv,
   Film,
+  Zap,
+  ZapOff,
 } from 'lucide-react'
 import type { Profile } from '../../profiles/types'
 import { AvatarRenderer } from '../../profiles/components/AvatarRenderer'
 import { ThemeToggle } from '../../../components/common/ThemeToggle'
 import { useAudio } from '../../audio/useAudio'
 import { useReducedMotionPreference } from '../../../hooks/useReducedMotionPreference'
+import { useReduceAnimationsSetting } from '../../../hooks/useReduceAnimationsSetting'
 import { useSubscriptionTier } from '../../../hooks/useSubscriptionTier'
 import { useCustomCursorSetting } from '../../cinematic/hooks/useCustomCursorSetting'
 
@@ -50,6 +53,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
   const reducedMotion = useReducedMotionPreference()
   const { isSoundEnabled, toggleSound } = useAudio()
   const { isCursorEnabled, toggleCursor } = useCustomCursorSetting()
+  const { isAnimationsEnabled, toggleAnimations } = useReduceAnimationsSetting()
   const { tier, plan, isFreeTier, toggleTier } = useSubscriptionTier(profile.id)
 
   // Handle click outside and Escape key
@@ -169,7 +173,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
                   toggleTier()
                 }}
                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-subtle)] active:bg-[var(--border-hover)] transition-colors duration-150 cursor-pointer group"
-                title="Click to cycle plans (Free -> Standard -> Premium)"
+                title="Click to cycle constellation plans (Lyra -> Aquila -> Orion)"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-7 h-7 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] group-hover:border-[var(--accent-primary)]/40 transition-colors">
@@ -187,13 +191,13 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
                   data-testid="subscription-tier-badge"
                   className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider uppercase ${
                     tier === 'free'
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                      ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40'
                       : tier === 'standard'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                      : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/40'
+                      : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
                   }`}
                 >
-                  {tier.toUpperCase()}
+                  {plan.name.toUpperCase()}
                 </span>
               </button>
 
@@ -325,6 +329,46 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({
                 <span
                   className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
                     isCursorEnabled ? 'translate-x-4' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Website Animations Toggle (Disable all animations for low-power devices) */}
+            <div className="px-3 py-2.5 rounded-lg flex items-center justify-between gap-2 hover:bg-[var(--border-subtle)] transition-colors duration-150">
+              <div className="flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-primary)]">
+                  {isAnimationsEnabled ? (
+                    <Zap className="w-3.5 h-3.5" />
+                  ) : (
+                    <ZapOff className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                  )}
+                </div>
+                <div>
+                  <span className="block text-sm font-medium text-[var(--text-primary)]">
+                    Animations
+                  </span>
+                  <span className="block text-xs text-[var(--text-muted)]">
+                    {isAnimationsEnabled ? 'Motion & effects active' : 'All animations disabled'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Accessible Switch Button */}
+              <button
+                type="button"
+                role="switch"
+                data-testid="toggle-animations-btn"
+                aria-checked={isAnimationsEnabled}
+                aria-label={isAnimationsEnabled ? 'Disable all website animations' : 'Enable website animations'}
+                onClick={toggleAnimations}
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] ${
+                  isAnimationsEnabled ? 'bg-[var(--accent-primary)]' : 'bg-[var(--text-muted)]/30'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                    isAnimationsEnabled ? 'translate-x-4' : 'translate-x-0'
                   }`}
                 />
               </button>

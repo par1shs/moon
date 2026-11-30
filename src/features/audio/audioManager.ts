@@ -142,6 +142,81 @@ class AudioManager {
   }
 
   /**
+   * Synthesizes a celestial constellation-formation chime upon plan upgrade.
+   * - Aquila ('standard'): Rising sky-cyan crystal fifth arpeggio
+   * - Orion ('premium'): Deeper sovereign cosmic chord & shimmering apex cascade
+   */
+  public async playConstellationUpgradeSound(
+    planId: 'free' | 'standard' | 'premium'
+  ): Promise<boolean> {
+    if (!this.isSoundEnabled) return false
+
+    const ctx = this.getContext()
+    if (!ctx) return false
+
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume()
+      } catch {
+        return false
+      }
+    }
+
+    const now = ctx.currentTime + 0.03
+    const masterGain = ctx.createGain()
+    masterGain.gain.setValueAtTime(planId === 'premium' ? 0.22 : 0.18, now)
+
+    const filter = ctx.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.setValueAtTime(2600, now)
+    filter.frequency.exponentialRampToValueAtTime(900, now + 1.4)
+
+    masterGain.connect(filter)
+    filter.connect(ctx.destination)
+
+    const scheduleBell = (
+      freq: number,
+      delaySec: number,
+      durSec: number,
+      peak: number,
+      type: OscillatorType = 'sine'
+    ) => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      const t0 = now + delaySec
+      osc.type = type
+      osc.frequency.setValueAtTime(freq, t0)
+
+      gain.gain.setValueAtTime(0.0001, t0)
+      gain.gain.linearRampToValueAtTime(peak, t0 + 0.04)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durSec)
+
+      osc.connect(gain)
+      gain.connect(masterGain)
+      osc.start(t0)
+      osc.stop(t0 + durSec + 0.02)
+    }
+
+    if (planId === 'premium') {
+      // Orion: Monumental deep celestial warmth + rising golden arpeggio
+      scheduleBell(130.81, 0.0, 1.35, 0.22, 'triangle') // C3 foundational hum
+      scheduleBell(392.0, 0.06, 0.7, 0.16, 'sine') // G4 Belt star 1
+      scheduleBell(493.88, 0.2, 0.75, 0.18, 'sine') // B4 Belt star 2
+      scheduleBell(587.33, 0.34, 0.85, 0.2, 'sine') // D5 Belt star 3
+      scheduleBell(739.99, 0.56, 0.95, 0.18, 'triangle') // F#5 shoulders
+      scheduleBell(783.99, 0.82, 1.15, 0.24, 'sine') // G5 apex resonance
+    } else {
+      // Aquila (or Lyra preview): Soaring bright crystalline chimes
+      scheduleBell(329.63, 0.04, 0.65, 0.18, 'triangle') // E4 Altair
+      scheduleBell(493.88, 0.18, 0.7, 0.18, 'sine') // B4 Wing span
+      scheduleBell(659.25, 0.34, 0.85, 0.2, 'sine') // E5 Sky crest
+      scheduleBell(739.99, 0.54, 0.9, 0.16, 'sine') // F#5 Shimmer tail
+    }
+
+    return true
+  }
+
+  /**
    * Cleans up AudioContext resources when tearing down.
    */
   public dispose(): void {

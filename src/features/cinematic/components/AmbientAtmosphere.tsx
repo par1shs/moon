@@ -1,9 +1,52 @@
-import React, { useMemo, useEffect, useRef } from 'react'
+import React, { useMemo, useEffect, useRef, useState } from 'react'
 import type { NavigationPage } from '../../home/components/TopNavigation'
 import type { ContentMetadata } from '../../../types'
 import { useReducedMotionPreference } from '../../../hooks/useReducedMotionPreference'
 import { scrollCoordinator } from '../../../utils/scrollCoordinator'
 import { CinematicStarfield } from './CinematicStarfield'
+import {
+  CONSTELLATION_UPGRADE_EVENT,
+  CONSTELLATION_UPGRADE_END_EVENT,
+} from '../../../data/constellations'
+
+/**
+ * Generates a tiny 96x96 monochrome noise texture once and caches it.
+ * Eliminates expensive per-frame SVG <feTurbulence> + mix-blend-overlay readback passes.
+ */
+let cachedGrainUrl: string | null = null
+function getFilmGrainDataUrl(): string {
+  if (cachedGrainUrl !== null) return cachedGrainUrl
+  if (typeof document === 'undefined') return ''
+  try {
+    const size = 96
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      cachedGrainUrl = ''
+      return ''
+    }
+    const img = ctx.createImageData(size, size)
+    const data = img.data
+    let seed = 4242
+    for (let i = 0; i < data.length; i += 4) {
+      seed = (seed * 1664525 + 1013904223) >>> 0
+      const v = (seed >>> 24) & 255
+      data[i] = v
+      data[i + 1] = v
+      data[i + 2] = v
+      data[i + 3] = 8
+    }
+    ctx.putImageData(img, 0, 0)
+    cachedGrainUrl = canvas.toDataURL('image/png')
+  } catch {
+    cachedGrainUrl = ''
+  }
+  return cachedGrainUrl
+}
+
+const FILM_GRAIN_DATA_URL = getFilmGrainDataUrl()
 
 export interface AmbientAtmosphereProps {
   activePage?: NavigationPage
@@ -144,6 +187,18 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
   const l4StarRef = useRef<HTMLDivElement>(null)
 
   const reducedMotion = useReducedMotionPreference()
+  const [isCeremonyActive, setIsCeremonyActive] = useState(false)
+
+  useEffect(() => {
+    const onStart = () => setIsCeremonyActive(true)
+    const onEnd = () => setIsCeremonyActive(false)
+    window.addEventListener(CONSTELLATION_UPGRADE_EVENT, onStart)
+    window.addEventListener(CONSTELLATION_UPGRADE_END_EVENT, onEnd)
+    return () => {
+      window.removeEventListener(CONSTELLATION_UPGRADE_EVENT, onStart)
+      window.removeEventListener(CONSTELLATION_UPGRADE_END_EVENT, onEnd)
+    }
+  }, [])
 
   const config = useMemo<AtmospherePresetConfig>(() => {
     if (isPlayerOpen) {
@@ -171,25 +226,45 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
     return PAGE_ATMOSPHERE_PRESETS[activePage] || PAGE_ATMOSPHERE_PRESETS.home
   }, [activePage, selectedDetailContent, isPlayerOpen])
 
-  // Selective Starfield Atmosphere: Active ONLY on My List, Devices, and Membership
+  // Selective Starfield Atmosphere: Active on My List, Devices, Membership, or during constellation upgrade ceremonies
   const isStarfieldSection = useMemo(() => {
     if (isPlayerOpen) return false
     return activePage === 'mylist' || activePage === 'devices' || activePage === 'membership'
   }, [activePage, isPlayerOpen])
 
+  const showStarfield = isStarfieldSection || isCeremonyActive
+
   // Scroll-reactive layer movement: driven by unified scrollCoordinator
   // Directly updates compositor transforms without React state or CSS variable recalculations
   useEffect(() => {
-    if (reducedMotion) return
+    if (reducedMotion) {
+      if (l1Ref.current) l1Ref.current.style.transform = `translate3d(-50%, 0px, 0) scale(${config.accentScale})`
+      if (l2Ref.current) l2Ref.current.style.transform = `translate3d(0, 0px, 0) scale(${config.accentScale})`
+      if (l3Ref.current) l3Ref.current.style.transform = 'translate3d(0, 0px, 0)'
+      if (l4Ref.current) l4Ref.current.style.transform = 'translate3d(0, 0px, 0)'
+      if (l1StarRef.current) l1StarRef.current.style.transform = `translate3d(-50%, 0px, 0) scale(${config.accentScale})`
+      if (l2StarRef.current) l2StarRef.current.style.transform = `translate3d(0, 0px, 0) scale(${config.accentScale})`
+      if (l3StarRef.current) l3StarRef.current.style.transform = 'translate3d(0, 0px, 0)'
+      if (l4StarRef.current) l4StarRef.current.style.transform = 'translate3d(0, 0px, 0)'
+      return
+    }
+
+    let prevKey = ''
 
     const updateOffsets = (scrollTop: number) => {
-      const offset1 = Math.min(28, scrollTop * 0.06).toFixed(1)
-      const offset2 = Math.min(42, scrollTop * 0.08).toFixed(1)
-      const offset3 = Math.min(55, scrollTop * 0.10).toFixed(1)
-      const offset4 = Math.min(45, scrollTop * 0.09).toFixed(1)
+      // Clamped offsets saturate at scrollTop >= 600px; skip redundant DOM writes past saturation
+      const clamped = Math.min(620, Math.max(0, scrollTop))
+      const offset1 = Math.min(28, clamped * 0.06).toFixed(1)
+      const offset2 = Math.min(42, clamped * 0.08).toFixed(1)
+      const offset3 = Math.min(55, clamped * 0.10).toFixed(1)
+      const offset4 = Math.min(45, clamped * 0.09).toFixed(1)
+
+      const key = `${offset1}|${offset2}|${offset3}|${offset4}|${config.accentScale}|${showStarfield}`
+      if (key === prevKey) return
+      prevKey = key
 
       // Only manipulate the active layer set's DOM nodes to eliminate redundant compositor updates
-      if (!isStarfieldSection) {
+      if (!showStarfield) {
         if (l1Ref.current) {
           l1Ref.current.style.transform = `translate3d(-50%, ${offset1}px, 0) scale(${config.accentScale})`
         }
@@ -227,7 +302,7 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
     return () => {
       unsubscribe()
     }
-  }, [reducedMotion, config.accentScale, isStarfieldSection])
+  }, [reducedMotion, config.accentScale, showStarfield])
 
   return (
     <div
@@ -238,10 +313,10 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
     >
       {/* ─── Layer Set A: Base Main Sections Atmosphere (Darker Gradient) ─── */}
       <div
-        className="absolute inset-0 pointer-events-none transition-opacity duration-700 ease-out"
+        className="absolute inset-0 pointer-events-none"
         style={{
-          opacity: isStarfieldSection ? 0 : 1,
-          visibility: isStarfieldSection ? 'hidden' : 'visible',
+          opacity: showStarfield ? 0 : 1,
+          visibility: showStarfield ? 'hidden' : 'visible',
           transition: 'opacity 550ms cubic-bezier(0.16, 1, 0.3, 1), visibility 550ms ease-out',
         }}
       >
@@ -249,7 +324,9 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
         <div
           ref={l1Ref}
           data-testid="atmos-layer-1"
-          className="absolute -top-[12%] left-1/2 w-[130vw] max-w-[1500px] h-[550px] rounded-[100%] blur-3xl transition-opacity duration-700 ease-out will-change-transform z-[1]"
+          className={`absolute -top-[12%] left-1/2 w-[130vw] max-w-[1500px] h-[550px] rounded-[100%] transition-opacity duration-500 ease-out z-[1] ${
+            !showStarfield && !reducedMotion ? 'will-change-transform' : ''
+          }`}
           style={{
             background: 'var(--atmos-dark-top)',
             opacity: config.topOpacity,
@@ -261,7 +338,9 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
         <div
           ref={l2Ref}
           data-testid="atmos-layer-2"
-          className="absolute w-[560px] h-[560px] rounded-full blur-3xl transition-opacity duration-700 ease-out will-change-transform z-[1]"
+          className={`absolute w-[560px] h-[560px] rounded-full transition-opacity duration-500 ease-out z-[1] ${
+            !showStarfield && !reducedMotion ? 'will-change-transform' : ''
+          }`}
           style={{
             top: `${config.accentYOffset}px`,
             right: `${config.accentXOffset}px`,
@@ -275,7 +354,9 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
         <div
           ref={l3Ref}
           data-testid="atmos-layer-3"
-          className="absolute top-[35%] -left-[100px] w-[660px] h-[660px] rounded-full blur-3xl transition-opacity duration-700 ease-out will-change-transform z-[1]"
+          className={`absolute top-[35%] -left-[100px] w-[660px] h-[660px] rounded-full transition-opacity duration-500 ease-out z-[1] ${
+            !showStarfield && !reducedMotion ? 'will-change-transform' : ''
+          }`}
           style={{
             background: 'var(--atmos-dark-mid)',
             opacity: config.midOpacity,
@@ -287,7 +368,9 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
         <div
           ref={l4Ref}
           data-testid="atmos-layer-4"
-          className="absolute top-[65%] -right-[120px] w-[580px] h-[580px] rounded-full blur-3xl transition-opacity duration-700 ease-out will-change-transform pointer-events-none z-[1]"
+          className={`absolute top-[65%] -right-[120px] w-[580px] h-[580px] rounded-full transition-opacity duration-500 ease-out pointer-events-none z-[1] ${
+            !showStarfield && !reducedMotion ? 'will-change-transform' : ''
+          }`}
           style={{
             background: 'var(--atmos-dark-lower)',
             opacity: config.accentOpacity * 0.85,
@@ -298,7 +381,7 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
         {/* Static Background Depth Pocket */}
         <div
           data-testid="atmos-static-pocket"
-          className="absolute bottom-[6%] -left-[100px] w-[520px] h-[520px] rounded-full blur-3xl pointer-events-none z-[1]"
+          className="absolute bottom-[6%] -left-[100px] w-[520px] h-[520px] rounded-full pointer-events-none z-[1]"
           style={{
             background: 'var(--atmos-dark-static)',
             opacity: 0.32,
@@ -308,17 +391,19 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
 
       {/* ─── Layer Set B: Starfield Sections Atmosphere (Preserved Lighter Gradient) ─── */}
       <div
-        className="absolute inset-0 pointer-events-none transition-opacity duration-700 ease-out"
+        className="absolute inset-0 pointer-events-none"
         style={{
-          opacity: isStarfieldSection ? 1 : 0,
-          visibility: isStarfieldSection ? 'visible' : 'hidden',
+          opacity: showStarfield ? 1 : 0,
+          visibility: showStarfield ? 'visible' : 'hidden',
           transition: 'opacity 550ms cubic-bezier(0.16, 1, 0.3, 1), visibility 550ms ease-out',
         }}
       >
         {/* Lighter Top Aura */}
         <div
           ref={l1StarRef}
-          className="absolute -top-[12%] left-1/2 w-[130vw] max-w-[1500px] h-[550px] rounded-[100%] blur-3xl transition-opacity duration-700 ease-out will-change-transform z-[1]"
+          className={`absolute -top-[12%] left-1/2 w-[130vw] max-w-[1500px] h-[550px] rounded-[100%] transition-opacity duration-500 ease-out z-[1] ${
+            showStarfield && !reducedMotion ? 'will-change-transform' : ''
+          }`}
           style={{
             background: 'var(--atmos-star-top)',
             opacity: config.topOpacity,
@@ -329,7 +414,9 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
         {/* Lighter Accent Glow */}
         <div
           ref={l2StarRef}
-          className="absolute w-[560px] h-[560px] rounded-full blur-3xl transition-opacity duration-700 ease-out will-change-transform z-[1]"
+          className={`absolute w-[560px] h-[560px] rounded-full transition-opacity duration-500 ease-out z-[1] ${
+            showStarfield && !reducedMotion ? 'will-change-transform' : ''
+          }`}
           style={{
             top: `${config.accentYOffset}px`,
             right: `${config.accentXOffset}px`,
@@ -342,7 +429,9 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
         {/* Lighter Mid-Page Pocket */}
         <div
           ref={l3StarRef}
-          className="absolute top-[35%] -left-[100px] w-[660px] h-[660px] rounded-full blur-3xl transition-opacity duration-700 ease-out will-change-transform z-[1]"
+          className={`absolute top-[35%] -left-[100px] w-[660px] h-[660px] rounded-full transition-opacity duration-500 ease-out z-[1] ${
+            showStarfield && !reducedMotion ? 'will-change-transform' : ''
+          }`}
           style={{
             background: 'var(--atmos-star-mid)',
             opacity: config.midOpacity,
@@ -353,7 +442,9 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
         {/* Lighter Lower-Page Pocket */}
         <div
           ref={l4StarRef}
-          className="absolute top-[65%] -right-[120px] w-[580px] h-[580px] rounded-full blur-3xl transition-opacity duration-700 ease-out will-change-transform pointer-events-none z-[1]"
+          className={`absolute top-[65%] -right-[120px] w-[580px] h-[580px] rounded-full transition-opacity duration-500 ease-out pointer-events-none z-[1] ${
+            showStarfield && !reducedMotion ? 'will-change-transform' : ''
+          }`}
           style={{
             background: 'var(--atmos-star-lower)',
             opacity: config.accentOpacity * 0.85,
@@ -363,7 +454,7 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
 
         {/* Lighter Static Pocket */}
         <div
-          className="absolute bottom-[6%] -left-[100px] w-[520px] h-[520px] rounded-full blur-3xl pointer-events-none z-[1]"
+          className="absolute bottom-[6%] -left-[100px] w-[520px] h-[520px] rounded-full pointer-events-none z-[1]"
           style={{
             background: 'var(--atmos-star-static)',
             opacity: 0.45,
@@ -374,7 +465,7 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
       {/* ─── Optional Page Tint Gradient Overlay ─── */}
       {config.tintGradient && (
         <div
-          className="absolute inset-0 transition-opacity duration-700 ease-out z-[1]"
+          className="absolute inset-0 transition-opacity duration-500 ease-out z-[1]"
           style={{
             background: config.tintGradient,
             opacity: config.accentOpacity * 1.3,
@@ -382,25 +473,27 @@ export const AmbientAtmosphere: React.FC<AmbientAtmosphereProps> = ({
         />
       )}
 
-      {/* ─── Selective Cinematic Starfield: Active ONLY on My List, Devices, Membership ─── */}
+      {/* ─── Selective Cinematic Starfield: Active on My List, Devices, Membership & Upgrade Ceremony ─── */}
       <CinematicStarfield
-        visible={isStarfieldSection}
+        visible={showStarfield}
         density="dense"
         showAccentStars={true}
         enableParallax={true}
         testId="selective-starfield"
       />
 
-      {/* ─── Static Film Grain Texture Overlay (GPU Composited) ─── */}
-      <div
-        data-testid="cinematic-grain-overlay"
-        className="absolute inset-0 pointer-events-none opacity-[0.032] mix-blend-overlay z-10 will-change-transform"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
-          backgroundRepeat: 'repeat',
-          transform: 'translateZ(0)',
-        }}
-      />
+      {/* ─── Pre-baked Subtle Film Grain Texture Overlay (GPU Composited, Zero SVG Filter Cost) ─── */}
+      {FILM_GRAIN_DATA_URL && (
+        <div
+          data-testid="cinematic-grain-overlay"
+          className="absolute inset-0 pointer-events-none z-10"
+          style={{
+            backgroundImage: `url("${FILM_GRAIN_DATA_URL}")`,
+            backgroundRepeat: 'repeat',
+            transform: 'translateZ(0)',
+          }}
+        />
+      )}
     </div>
   )
 }

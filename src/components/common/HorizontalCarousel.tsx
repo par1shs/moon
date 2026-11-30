@@ -26,20 +26,33 @@ export const HorizontalCarousel: React.FC<HorizontalCarouselProps> = React.memo(
   const checkScroll = useCallback(() => {
     if (!scrollRef.current) return
     const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current
-    setCanScrollLeft(scrollLeft > 10)
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10)
+    const nextLeft = scrollLeft > 10
+    const nextRight = scrollLeft < scrollWidth - clientWidth - 10
+    setCanScrollLeft((prev) => (prev === nextLeft ? prev : nextLeft))
+    setCanScrollRight((prev) => (prev === nextRight ? prev : nextRight))
   }, [])
 
   useEffect(() => {
     checkScroll()
     const el = scrollRef.current
+    let rafId: number | null = null
+
+    const onScroll = () => {
+      if (rafId !== null) return
+      rafId = requestAnimationFrame(() => {
+        rafId = null
+        checkScroll()
+      })
+    }
+
     if (el) {
-      el.addEventListener('scroll', checkScroll, { passive: true })
-      window.addEventListener('resize', checkScroll)
+      el.addEventListener('scroll', onScroll, { passive: true })
+      window.addEventListener('resize', onScroll, { passive: true })
     }
     return () => {
-      if (el) el.removeEventListener('scroll', checkScroll)
-      window.removeEventListener('resize', checkScroll)
+      if (el) el.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (rafId !== null) cancelAnimationFrame(rafId)
     }
   }, [checkScroll])
 

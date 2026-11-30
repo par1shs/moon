@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import type { Profile } from '../../profiles/types'
 import { useSubscriptionTier } from '../../../hooks/useSubscriptionTier'
 import { useAdDecisionEngine } from '../../../hooks/useAdDecisionEngine'
+import { getPlanById } from '../../../data/subscriptionPlans'
 import {
   BarChart3,
   TrendingUp,
@@ -57,7 +58,7 @@ export const AdInsightsPage: React.FC<AdInsightsPageProps> = ({ profile, onNavig
               SIMULATED ANALYTICS
             </span>
             <span className="text-xs font-mono text-[var(--text-muted)]">
-              Profile: {profile.name} ({subscriptionTier.toUpperCase()} TIER)
+              Profile: {profile.name} ({getPlanById(subscriptionTier).name.toUpperCase()} TIER)
             </span>
           </div>
 
@@ -268,7 +269,7 @@ export const AdInsightsPage: React.FC<AdInsightsPageProps> = ({ profile, onNavig
                 No advertisements have played for {profile.name} yet.
               </p>
               <p className="text-xs text-[var(--text-muted)] font-mono max-w-md mx-auto">
-                Play an on-demand movie on the Free tier to observe the deterministic ad rotation and frequency cap logging.
+                Play an on-demand movie on the Lyra (Free) tier to observe the deterministic ad rotation and frequency cap logging.
               </p>
             </div>
           ) : (
@@ -404,7 +405,7 @@ export const AdInsightsPage: React.FC<AdInsightsPageProps> = ({ profile, onNavig
                                   : 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
                             }`}
                           >
-                            {t}
+                            {getPlanById(t).name}
                           </span>
                         ))}
                       </div>

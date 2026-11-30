@@ -19,7 +19,7 @@ const variantClasses: Record<BadgeVariant, string> = {
   live:
     'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold tracking-wider uppercase',
   subtle:
-    'bg-white/5 text-[var(--text-secondary)] backdrop-blur-sm',
+    'bg-[var(--bg-elevated)]/85 text-[var(--text-secondary)] border border-[var(--border-subtle)]',
 }
 
 const sizeClasses = {

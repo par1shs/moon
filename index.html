@@ -16,6 +16,13 @@
         if (meta) meta.content = mode;
         var themeMeta = document.querySelector('meta[name="theme-color"]');
         if (themeMeta) themeMeta.content = mode === 'light' ? '#EDF1F8' : '#0C0D0F';
+        var animEnabled = localStorage.getItem('junction_animations_enabled_v1') !== 'false';
+        if (!animEnabled) {
+          document.documentElement.classList.add('reduce-all-animations');
+          document.documentElement.setAttribute('data-animations', 'disabled');
+        } else {
+          document.documentElement.setAttribute('data-animations', 'enabled');
+        }
       } catch (e) {}
     </script>
     <title>PIXEL — One Story. Every Screen.</title>

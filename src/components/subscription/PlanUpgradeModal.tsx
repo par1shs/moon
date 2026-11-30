@@ -11,6 +11,8 @@ import {
 import { Button } from '../common/Button'
 import type { SubscriptionPlanId, BillingFrequency } from '../../types'
 import { getPlanById, calculateAnnualSavings } from '../../data/subscriptionPlans'
+import { isPlanUpgrade } from '../../data/constellations'
+import { ConstellationGlyph } from '../../features/subscription/components/ConstellationGlyph'
 import { useReducedMotionPreference } from '../../hooks/useReducedMotionPreference'
 
 export interface PlanUpgradeModalProps {
@@ -50,6 +52,7 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
 
   const currentPlan = getPlanById(currentPlanId)
   const targetPlan = getPlanById(targetPlanId)
+  const isUpgradeAction = isPlanUpgrade(currentPlanId, targetPlanId)
   const isDowngrade =
     (currentPlanId === 'premium' && targetPlanId !== 'premium') ||
     (currentPlanId === 'standard' && targetPlanId === 'free')
@@ -101,10 +104,12 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
           transition={{ duration: 0.2, ease: 'easeOut' }}
           className="relative w-full max-w-lg rounded-3xl bg-[var(--bg-card)]/95 border border-[var(--border-subtle)] shadow-[0_24px_60px_rgba(0,0,0,0.85)] p-6 sm:p-8 space-y-5 overflow-hidden select-none"
         >
-          {/* Ambient Corner Aura */}
+          {/* Ambient Corner Aura (Pre-feathered radial, zero GPU blur filter) */}
           <div
-            className="absolute -top-24 -right-24 w-60 h-60 rounded-full blur-[90px] opacity-25 pointer-events-none"
-            style={{ backgroundColor: targetPlan.highlightColor }}
+            className="absolute -top-24 -right-24 w-64 h-64 rounded-full opacity-20 pointer-events-none"
+            style={{
+              background: `radial-gradient(circle, ${targetPlan.highlightColor} 0%, transparent 70%)`,
+            }}
           />
 
           {/* Close Icon Button */}
@@ -218,17 +223,30 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
 
           {/* Plan Summary Card */}
           <div className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] space-y-4">
-            <div className="flex items-baseline justify-between border-b border-[var(--border-subtle)] pb-3">
-              <div>
-                <span className="text-[11px] font-mono text-[var(--text-muted)] block uppercase">
-                  Target Plan
-                </span>
-                <span className="font-display font-bold text-xl text-[var(--text-primary)]">
-                  {targetPlan.name}
-                </span>
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+              <div className="flex items-center gap-3">
+                <div
+                  className="p-1.5 rounded-xl border bg-[#0B1020] shadow-inner shrink-0"
+                  style={{ borderColor: `${targetPlan.highlightColor}55` }}
+                >
+                  <ConstellationGlyph planId={targetPlanId} size={38} />
+                </div>
+                <div>
+                  <span className="text-[11px] font-mono text-[var(--text-muted)] block uppercase">
+                    Target Constellation
+                  </span>
+                  <span className="font-display font-bold text-xl text-[var(--text-primary)] block leading-tight">
+                    {targetPlan.name}
+                  </span>
+                  {targetPlan.constellationArchetype && (
+                    <span className="text-[10px] font-mono text-[var(--accent-secondary)] block">
+                      {targetPlan.constellationArchetype}
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <div className="text-right">
+              <div className="text-right shrink-0">
                 <div className="font-display font-black text-2xl sm:text-3xl text-[var(--text-primary)]">
                   {targetPlan.currency}{displayPrice.toLocaleString('en-IN')}
                   <span className="text-xs font-mono text-[var(--text-muted)] font-normal">
@@ -242,6 +260,15 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
                 )}
               </div>
             </div>
+
+            {isUpgradeAction && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--bg-main)]/65 border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-secondary)]">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: targetPlan.highlightColor }} />
+                <span>
+                  Upgrading ignites the <strong className="text-[var(--text-primary)]">{targetPlan.name}</strong> constellation across your sky.
+                </span>
+              </div>
+            )}
 
             {/* Key benefits list */}
             <div className="space-y-2">

@@ -89,7 +89,7 @@ export const DistributionStrategySection: React.FC = () => {
             <span>Tiered Multi-Screen Monetization</span>
           </div>
           <p className="text-[var(--text-secondary)]">
-            Simultaneous screen limits (Free: 1 screen, Standard: 2 screens, Premium: 4 screens) encourage household plan upgrades without penalizing individual mobile viewers, protecting Average Revenue Per User (ARPU) while offering a zero-cost entry tier.
+            Simultaneous screen limits (Lyra: 1 screen, Aquila: 2 screens, Orion: 4 screens) encourage household constellation upgrades without penalizing individual mobile viewers, protecting Average Revenue Per User (ARPU) while offering a zero-cost entry tier.
           </p>
         </div>
 

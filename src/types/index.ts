@@ -123,6 +123,9 @@ export interface SubscriptionInfo {
 export interface SubscriptionPlan {
   id: SubscriptionPlanId
   name: string
+  constellationArchetype?: string
+  tierLabel?: string
+  powerLevel?: 1 | 2 | 3
   tagline: string
   monthlyPrice: number
   annualPrice: number

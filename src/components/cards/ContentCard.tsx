@@ -1,10 +1,8 @@
 import React from 'react'
-import { motion } from 'motion/react'
 import { Play, Plus, Check, Info, X } from 'lucide-react'
 import type { ContentCardVariant, ContentMetadata } from '../../types'
 import { Badge } from '../common/Badge'
 import { IconButton } from '../common/IconButton'
-import { hoverLift } from '../../styles/animations'
 import { useReducedMotionPreference } from '../../hooks/useReducedMotionPreference'
 
 export interface ContentCardProps {
@@ -60,14 +58,12 @@ export const ContentCard: React.FC<ContentCardProps> = React.memo(({
       : content.backdropUrl || content.posterUrl
 
   return (
-    <motion.div
+    <div
       data-testid={`content-card-${content.id}`}
-      variants={reducedMotion ? undefined : hoverLift}
-      initial="initial"
-      whileHover="hover"
-      whileTap="tap"
       onClick={() => onInfo?.(content)}
-      className={`group relative rounded-lg overflow-hidden bg-gradient-to-b from-[var(--bg-elevated)]/90 via-[var(--bg-card)] to-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/70 transition-all duration-300 shadow-[var(--shadow-card)] hover:shadow-[0_14px_32px_-6px_rgba(0,0,0,0.65),0_0_20px_-6px_var(--accent-glow)] cursor-pointer select-none ${containerClass} ${className}`}
+      className={`group relative rounded-lg overflow-hidden bg-gradient-to-b from-[var(--bg-elevated)]/90 via-[var(--bg-card)] to-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/70 transition-[transform,border-color] duration-200 ease-out shadow-[var(--shadow-card)] hover:shadow-[0_14px_32px_-6px_rgba(0,0,0,0.65),0_0_20px_-6px_var(--accent-glow)] ${
+        reducedMotion ? '' : 'hover:-translate-y-1 hover:scale-[1.02] active:scale-[0.99]'
+      } cursor-pointer select-none ${containerClass} ${className}`}
     >
       {/* Media Container */}
       <div className={`relative w-full ${cfg.aspect} bg-[var(--bg-secondary)] overflow-hidden`}>
@@ -217,7 +213,7 @@ export const ContentCard: React.FC<ContentCardProps> = React.memo(({
           )}
         </div>
       </div>
-    </motion.div>
+    </div>
   )
 })
 

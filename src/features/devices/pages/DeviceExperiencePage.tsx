@@ -72,7 +72,7 @@ export const DeviceExperiencePage: React.FC<DeviceExperiencePageProps> = ({
   return (
     <div
       data-testid="device-experience-page"
-      className="min-h-screen rounded-3xl border border-[var(--devices-container-border)] bg-[var(--devices-container-bg)] backdrop-blur-md text-[var(--text-primary)] pb-24 pt-10 sm:pt-12 px-5 sm:px-8 lg:px-12 max-w-7xl mx-auto space-y-12 font-sans shadow-2xl transition-all duration-300 transform-gpu"
+      className="min-h-screen rounded-3xl border border-[var(--devices-container-border)] bg-[var(--devices-container-bg)] backdrop-blur-[4px] text-[var(--text-primary)] pb-24 pt-10 sm:pt-12 px-5 sm:px-8 lg:px-12 max-w-7xl mx-auto space-y-12 font-sans shadow-2xl transition-[border-color,background-color] duration-300 transform-gpu"
       style={{ transform: 'translateZ(0)' }}
     >
       {/* ─── 1. Header & Simultaneous Screen Allowance Pill ─── */}
@@ -174,7 +174,7 @@ export const DeviceExperiencePage: React.FC<DeviceExperiencePageProps> = ({
               </span>
               <p className="text-amber-900/90 dark:text-amber-200/90 leading-relaxed">
                 {limitErrorMessage ||
-                  `Your ${plan.name} plan is capped at ${maxScreens} active screen${maxScreens > 1 ? 's' : ''}. Upgrade to Standard (2 screens) or Premium (4 screens) to stream simultaneously across multiple household devices.`}
+                  `Your ${plan.name} plan is capped at ${maxScreens} active screen${maxScreens > 1 ? 's' : ''}. Upgrade to Aquila (2 screens) or Orion (4 screens) to stream simultaneously across multiple household devices.`}
               </p>
             </div>
           </div>

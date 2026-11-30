@@ -1319,7 +1319,7 @@ export const SimulatedPlayerModal: React.FC<SimulatedPlayerModalProps> = ({
           <div
             data-testid="autoplay-overlay"
             onClick={(e) => e.stopPropagation()}
-            className="p-5 sm:p-7 rounded-3xl bg-black/92 border border-[var(--accent-primary)]/50 shadow-2xl backdrop-blur-2xl max-w-lg w-full mx-4 text-center space-y-4 animate-in fade-in zoom-in-95 duration-200 select-none z-40"
+            className="p-5 sm:p-7 rounded-3xl bg-black/92 border border-[var(--accent-primary)]/50 shadow-2xl backdrop-blur-md max-w-lg w-full mx-4 text-center space-y-4 animate-in fade-in zoom-in-95 duration-200 select-none z-40"
           >
             {/* Header Callout & Badges */}
             <div className="flex items-center justify-center gap-2">
@@ -1397,7 +1397,7 @@ export const SimulatedPlayerModal: React.FC<SimulatedPlayerModalProps> = ({
           <div
             data-testid="series-finale-complete-banner"
             onClick={(e) => e.stopPropagation()}
-            className="p-6 sm:p-8 rounded-3xl bg-black/92 border border-emerald-500/40 shadow-2xl backdrop-blur-2xl max-w-md w-full mx-4 text-center space-y-4 animate-in fade-in zoom-in-95 duration-200 select-none z-40"
+            className="p-6 sm:p-8 rounded-3xl bg-black/92 border border-emerald-500/40 shadow-2xl backdrop-blur-md max-w-md w-full mx-4 text-center space-y-4 animate-in fade-in zoom-in-95 duration-200 select-none z-40"
           >
             <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center mx-auto shadow-lg">
               <CheckCircle2 className="w-6 h-6" />
@@ -1698,7 +1698,7 @@ export const SimulatedPlayerModal: React.FC<SimulatedPlayerModalProps> = ({
                 }`}
                 title={
                   !canAccessInteractive
-                    ? 'Interactive Television (Requires Premium Plan)'
+                    ? 'Interactive Television (Requires Orion Plan)'
                     : linkedInteractive.type === 'poll'
                     ? 'Live Poll Available'
                     : linkedInteractive.type === 'voting'
@@ -1717,7 +1717,7 @@ export const SimulatedPlayerModal: React.FC<SimulatedPlayerModalProps> = ({
                 </span>
                 {!canAccessInteractive && (
                   <span className="px-1.5 py-0.2 rounded text-[8px] font-mono font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                    PREMIUM
+                    ORION
                   </span>
                 )}
                 <span className="sm:hidden">Interact</span>
@@ -1998,12 +1998,12 @@ export const SimulatedPlayerModal: React.FC<SimulatedPlayerModalProps> = ({
                       <span>{q}</span>
                       {is4KRestricted && (
                         <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                          Premium
+                          Orion
                         </span>
                       )}
                       {is1080pRestricted && (
                         <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                          Standard
+                          Aquila
                         </span>
                       )}
                     </div>
@@ -2023,7 +2023,7 @@ export const SimulatedPlayerModal: React.FC<SimulatedPlayerModalProps> = ({
           <div
             data-testid="player-interactive-sidebar"
             onClick={(e) => e.stopPropagation()}
-            className="hidden md:flex flex-col w-96 absolute right-4 top-20 bottom-28 bg-[var(--bg-card)]/95 backdrop-blur-2xl border border-[var(--border-subtle)] rounded-2xl p-4 overflow-hidden z-40 shadow-2xl animate-in slide-in-from-right duration-200 text-left"
+            className="hidden md:flex flex-col w-96 absolute right-4 top-20 bottom-28 bg-[var(--bg-card)]/95 backdrop-blur-md border border-[var(--border-subtle)] rounded-2xl p-4 overflow-hidden z-40 shadow-2xl animate-in slide-in-from-right duration-200 text-left"
           >
             <InteractivePanel
               item={linkedInteractive}
@@ -2037,7 +2037,7 @@ export const SimulatedPlayerModal: React.FC<SimulatedPlayerModalProps> = ({
           <div
             data-testid="player-interactive-bottomsheet"
             onClick={(e) => e.stopPropagation()}
-            className="md:hidden flex flex-col fixed inset-x-0 bottom-0 max-h-[80vh] bg-[var(--bg-card)]/95 backdrop-blur-2xl border-t border-[var(--border-subtle)] rounded-t-3xl p-4 overflow-hidden z-50 shadow-2xl animate-in slide-in-from-bottom duration-200 text-left"
+            className="md:hidden flex flex-col fixed inset-x-0 bottom-0 max-h-[80vh] bg-[var(--bg-card)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] rounded-t-3xl p-4 overflow-hidden z-50 shadow-2xl animate-in slide-in-from-bottom duration-200 text-left"
           >
             <InteractivePanel
               item={linkedInteractive}

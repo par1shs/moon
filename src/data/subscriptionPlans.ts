@@ -7,8 +7,11 @@ import type {
 export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlan> = {
   free: {
     id: 'free',
-    name: 'Free',
-    tagline: 'Essential TV and advertising-supported streaming.',
+    name: 'Lyra',
+    constellationArchetype: 'The Celestial Harp • Essential Tier',
+    tierLabel: 'FREE TIER',
+    powerLevel: 1,
+    tagline: 'First spark in the sky — essential Live TV and ad-supported streaming.',
     monthlyPrice: 0,
     annualPrice: 0,
     currency: '₹',
@@ -32,8 +35,11 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlan> = 
   },
   standard: {
     id: 'standard',
-    name: 'Standard',
-    tagline: 'Full HD on-demand streaming with zero advertisements.',
+    name: 'Aquila',
+    constellationArchetype: 'The Soaring Eagle • Ad-Free HD',
+    tierLabel: 'MOST POPULAR',
+    powerLevel: 2,
+    tagline: 'Soaring speed & crystal clarity — Full HD streaming with zero ads.',
     monthlyPrice: 149,
     annualPrice: 1490, // Save ₹298 (~₹124/mo)
     currency: '₹',
@@ -48,7 +54,7 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlan> = 
     priorityCatchUp: false,
     screensSimultaneous: 2,
     features: [
-      'Everything in Free',
+      'Everything in Lyra (Free)',
       '100% ad-free on-demand streaming',
       '1080p Full HD streaming quality',
       '5.1 Surround Sound audio',
@@ -60,8 +66,11 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlan> = 
   },
   premium: {
     id: 'premium',
-    name: 'Premium',
-    tagline: 'Cinematic 4K HDR, Dolby Atmos and interactive television.',
+    name: 'Orion',
+    constellationArchetype: 'The Sovereign Hunter • 4K Apex',
+    tierLabel: 'APEX 4K TIER',
+    powerLevel: 3,
+    tagline: 'Commanding celestial mastery — 4K HDR cinema, Dolby Atmos & Interactive TV.',
     monthlyPrice: 249,
     annualPrice: 2490, // Save ₹498 (~₹207/mo)
     currency: '₹',
@@ -76,7 +85,7 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlan> = 
     priorityCatchUp: true,
     screensSimultaneous: 4,
     features: [
-      'Everything in Standard',
+      'Everything in Aquila',
       'Ultra-crisp 4K HDR Master quality',
       'Immersive Dolby Atmos spatial acoustics',
       'Interactive TV: Live Polls, Voting & Quizzes',
@@ -216,29 +225,29 @@ export const SUBSCRIPTION_FAQS: SubscriptionFAQ[] = [
       'All membership plans and billing operations on PIXEL+ are simulated entirely on the frontend for this interactive prototype. No real payment methods, credit cards, or actual charges are ever requested or processed.',
   },
   {
-    question: 'Can I upgrade or downgrade between Free, Standard, and Premium at any time?',
+    question: 'Can I upgrade or downgrade between Lyra (Free), Aquila, and Orion at any time?',
     answer:
-      'Yes! You can switch between any plan instantly on the Membership page or profile settings. Plan upgrades unlock immediate access to ad-free viewing, higher resolutions, and interactive television. Downgrades take effect immediately for the active profile.',
+      'Yes! You can switch between any constellation plan instantly on the Membership page or profile settings. Upgrading triggers your plan constellation formation and unlocks immediate access to ad-free viewing, higher resolutions, and interactive television. Downgrades take effect immediately for the active profile.',
   },
   {
     question: 'What are the savings with Annual Billing?',
     answer:
-      'Annual billing provides 2 months free (saving approximately 17%). Standard is ₹1,490/year (equivalent to ₹124/month), and Premium is ₹2,490/year (equivalent to ₹207/month).',
+      'Annual billing provides 2 months free (saving approximately 17%). Aquila is ₹1,490/year (equivalent to ₹124/month), and Orion is ₹2,490/year (equivalent to ₹207/month).',
   },
   {
     question: 'Are subscription plans tied to specific user profiles?',
     answer:
-      'Yes, each profile on PIXEL+ maintains its own independent subscription plan stored locally in your browser. This enables you to simulate multiple membership tiers across different family members and test various viewing permissions.',
+      'Yes, each profile on PIXEL+ maintains its own independent constellation plan stored locally in your browser. This enables you to simulate multiple membership tiers across different family members and test various viewing permissions.',
   },
   {
     question: 'What happens if I cancel my subscription?',
     answer:
-      'If you cancel your paid subscription, your plan status marks as Cancelled with active benefits preserved until the end of the current billing cycle, after which it safely transitions back to Free tier.',
+      'If you cancel your paid subscription, your plan status marks as Cancelled with active benefits preserved until the end of the current billing cycle, after which it safely transitions back to the Lyra (Free) tier.',
   },
   {
-    question: 'What devices support 4K HDR and Dolby Atmos on Premium?',
+    question: 'What devices support 4K HDR and Dolby Atmos on Orion?',
     answer:
-      '4K HDR and Dolby Atmos are available on compatible Smart TVs, 4K desktop displays, and mobile devices equipped with HDR10/Dolby Vision hardware decoders. Our video stream engine automatically adapts bitrate for seamless playback.',
+      '4K HDR and Dolby Atmos are available on Orion across compatible Smart TVs, 4K desktop displays, and mobile devices equipped with HDR10/Dolby Vision hardware decoders. Our video stream engine automatically adapts bitrate for seamless playback.',
   },
 ]
 
@@ -270,7 +279,7 @@ export const RESTRICTED_FEATURES_CONFIG: Record<RestrictedFeatureId, RestrictedF
     lowestPlanRequired: 'standard',
     benefitDescription: 'Stream crystal-clear 1080p Full HD resolution with enhanced dynamic bitrate and 5.1 spatial surround sound.',
     getRestrictionReason: (currentPlan) =>
-      `Your current ${getPlanById(currentPlan).name} plan streams in standard 720p HD. Standard or Premium is required for 1080p Full HD streaming.`,
+      `Your current ${getPlanById(currentPlan).name} plan streams in standard 720p HD. Aquila or Orion is required for 1080p Full HD streaming.`,
   },
   'video-4k': {
     id: 'video-4k',
@@ -278,7 +287,7 @@ export const RESTRICTED_FEATURES_CONFIG: Record<RestrictedFeatureId, RestrictedF
     lowestPlanRequired: 'premium',
     benefitDescription: 'Experience master-grade 4K Ultra-HD HDR cinema paired with multi-channel Dolby Atmos 5.1 spatial acoustics.',
     getRestrictionReason: (currentPlan) =>
-      `Your current ${getPlanById(currentPlan).name} plan is capped at 1080p. The Premium plan is required to unlock native 4K HDR and spatial audio.`,
+      `Your current ${getPlanById(currentPlan).name} plan is capped below 4K. The Orion plan is required to unlock native 4K HDR and spatial audio.`,
   },
   'interactive-tv': {
     id: 'interactive-tv',
@@ -286,7 +295,7 @@ export const RESTRICTED_FEATURES_CONFIG: Record<RestrictedFeatureId, RestrictedF
     lowestPlanRequired: 'premium',
     benefitDescription: 'Vote in live audience polls, participate in real-time contestant voting, and compete on programme trivia quizzes.',
     getRestrictionReason: (currentPlan) =>
-      `Your current ${getPlanById(currentPlan).name} plan does not include interactive broadcast telemetry. Premium unlocks live audience participation.`,
+      `Your current ${getPlanById(currentPlan).name} plan does not include interactive broadcast telemetry. Orion unlocks live audience participation.`,
   },
   'bonus-content': {
     id: 'bonus-content',
@@ -294,7 +303,7 @@ export const RESTRICTED_FEATURES_CONFIG: Record<RestrictedFeatureId, RestrictedF
     lowestPlanRequired: 'standard',
     benefitDescription: 'Unlock behind-the-scenes production footage, deleted scenes, gag reels, and exclusive creator commentary.',
     getRestrictionReason: (_currentPlan) =>
-      `Bonus featurettes are exclusive to Standard and Premium memberships with ad-free on-demand playback.`,
+      `Bonus featurettes are exclusive to Aquila and Orion memberships with ad-free on-demand playback.`,
   },
   'extended-editions': {
     id: 'extended-editions',
@@ -302,7 +311,7 @@ export const RESTRICTED_FEATURES_CONFIG: Record<RestrictedFeatureId, RestrictedF
     lowestPlanRequired: 'standard',
     benefitDescription: 'Watch unabridged director cuts, alternate endings, and IMAX-enhanced editions with expanded aspect ratios.',
     getRestrictionReason: (_currentPlan) =>
-      `Extended editions and director cuts require a Standard or Premium membership with unlimited on-demand streaming.`,
+      `Extended editions and director cuts require an Aquila or Orion membership with unlimited on-demand streaming.`,
   },
   'ad-free': {
     id: 'ad-free',
@@ -310,7 +319,7 @@ export const RESTRICTED_FEATURES_CONFIG: Record<RestrictedFeatureId, RestrictedF
     lowestPlanRequired: 'standard',
     benefitDescription: 'Eliminate all conventional pre-roll and mid-roll video advertisements for continuous, uninterrupted viewing.',
     getRestrictionReason: (_currentPlan) =>
-      `Your Free plan includes advertising-supported playback. Standard or Premium removes all on-demand commercial interruptions.`,
+      `Your Lyra (Free) plan includes advertising-supported playback. Aquila or Orion removes all on-demand commercial interruptions.`,
   },
   'multi-screen-2': {
     id: 'multi-screen-2',
@@ -318,7 +327,7 @@ export const RESTRICTED_FEATURES_CONFIG: Record<RestrictedFeatureId, RestrictedF
     lowestPlanRequired: 'standard',
     benefitDescription: 'Stream concurrently on two household screens at the same time (e.g. Living Room TV and Mobile).',
     getRestrictionReason: (currentPlan) =>
-      `Your current ${getPlanById(currentPlan).name} plan allows 1 screen. Standard unlocks 2 simultaneous screens.`,
+      `Your current ${getPlanById(currentPlan).name} plan allows 1 screen. Aquila unlocks 2 simultaneous screens.`,
   },
   'multi-screen-4': {
     id: 'multi-screen-4',
@@ -326,7 +335,7 @@ export const RESTRICTED_FEATURES_CONFIG: Record<RestrictedFeatureId, RestrictedF
     lowestPlanRequired: 'premium',
     benefitDescription: 'Stream concurrently on up to four screens across all household televisions, tablets, and phones.',
     getRestrictionReason: (currentPlan) =>
-      `Your current ${getPlanById(currentPlan).name} plan allows up to ${SUBSCRIPTION_PLANS[currentPlan].screensSimultaneous} screen(s). Premium unlocks 4 simultaneous screens.`,
+      `Your current ${getPlanById(currentPlan).name} plan allows up to ${SUBSCRIPTION_PLANS[currentPlan].screensSimultaneous} screen(s). Orion unlocks 4 simultaneous screens.`,
   },
 }
 
@@ -366,9 +375,9 @@ export function getFeatureUpgradePrompt(
   if (!config) {
     return {
       targetPlanId: 'premium',
-      featureName: 'Premium Feature',
-      featureDescription: 'Upgrade your plan to unlock this feature.',
-      benefitDescription: 'Unlock all features with Premium.',
+      featureName: 'Orion Feature',
+      featureDescription: 'Upgrade your constellation plan to unlock this feature.',
+      benefitDescription: 'Unlock all cosmic capabilities with Orion.',
     }
   }
 
